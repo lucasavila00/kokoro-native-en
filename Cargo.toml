@@ -12,7 +12,7 @@ repository = "https://github.com/lucasavila00/kokoro-native-en"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 mimalloc = { version = "0.1", default-features = false }
 # Text to phonemes, from aula.
-aula-voice-g2p = { git = "https://github.com/lucasavila00/aula", rev = "587945fb65ccaf28c33f1803491355273d42fd69" }
+aula-voice-g2p = { git = "https://github.com/lucasavila00/aula", rev = "e60c2f6bcaaddda74bcfac82fd5991b6d460405f" }
 # The runtime of the model.
 rten = { version = "=0.28.0", default-features = false, features = ["fft", "onnx_format"] }
 rten-tensor = "=0.28.0"

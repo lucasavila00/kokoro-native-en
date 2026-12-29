@@ -158,28 +158,58 @@ async fn the_server_speaks_its_voices() {
     }
 
     // The sounds of one word.
+    let with = |text: &str, ipa: Value| json!({ "voice": "kokoro/emma", "text": text, "ipa": ipa });
     let name = "Mr Nguyen, the owner, sold it.";
-    let with = |ipa: Value| json!({ "voice": "kokoro/emma", "text": name, "ipa": ipa });
-    let read = server.sound(with(json!([]))).await;
-    assert!(read == server.sound(with(Value::Null)).await, "no list is an empty list");
-    let given = server.sound(with(json!([{ "word": 2, "sounds": "wɪn" }]))).await;
-    is_speech(&given);
-    assert!(read != given);
-    // The stress mark is before the syllable, and the affricate has two letters.
-    let given = async |sounds| server.sound(with(json!([{ "word": 4, "sounds": sounds }]))).await;
-    assert!(given("ˈdʒreɪl.ə").await == given("ʤɹˈeɪlə").await);
-    for (word, sounds, why) in [
-        (2, "wɪʘ", "the sounds \"wɪʘ\" are not correct: the model has no sound for \"ʘ\""),
-        (2, "WIN", "the sounds \"WIN\" are not correct: the model has no sound for \"W\""),
-        (2, "wˈ", "the sounds \"wˈ\" are not correct: a stress mark has no vowel after it"),
-        (2, "", "the sounds \"\" are not correct: they are empty"),
-        (0, "wɪn", "`ipa` has the word 0, and the text has 6 words"),
-        (7, "wɪn", "`ipa` has the word 7, and the text has 6 words"),
+    let read = server.wav("kokoro/emma", name).await;
+    for no_list in [json!([]), Value::Null] {
+        assert!(read == server.sound(with(name, no_list)).await, "no list is an empty list");
+    }
+    let given =
+        async |sounds| server.sound(with(name, json!([{ "word": 2, "sounds": sounds }]))).await;
+    let weak = given("wɪn").await;
+    is_speech(&weak);
+    assert!(read != weak);
+    // Two ways to write the same sounds.
+    for (one, other) in [
+        ("ʃɪˈvɔːn", "ʃɪvˈɔːn"),
+        ("ˈdʒreɪl.ə", "ʤɹˈeɪlə"),
+        ("ˈt\u{35c}ʃɜːt\u{361}ʃ", "ˈtʃɜːtʃ"),
+        ("ˈbʌtn\u{329}", "ˈbʌtən"),
+        ("ˈgoʊt", "ˈɡəʊt"),
+        ("ˈbeə", "ˈbɛə"),
     ] {
-        let asked = with(json!([{ "word": word, "sounds": sounds }])).to_string();
-        assert_eq!(
-            server.refused(json, asked).await,
-            (StatusCode::UNPROCESSABLE_ENTITY, why.to_owned())
-        );
+        assert!(given(one).await == given(other).await, "{one} is {other}");
+    }
+
+    // The example of the README, a word with two spoken words, and words with no letter.
+    let goes = "From A to B it goes.";
+    for (text, word, sounds) in [
+        ("Siobhan, the owner, sold it.", 1, "ʃɪˈvɔːn"),
+        ("Each line of a JSONL file is an object.", 5, "ˈdʒeɪsən ˈlaɪnz"),
+        ("The shop is open 24/7 for all.", 5, "ˌtwenti fɔː ˈsevən"),
+        (goes, 3, "ˈtuː"),
+    ] {
+        is_speech(&server.sound(with(text, json!([{ "word": word, "sounds": sounds }]))).await);
+    }
+    let to = json!([{ "word": 3, "sounds": "ˈtuː" }]);
+    let arrow = server.sound(with("From A → B it goes.", to.clone())).await;
+    assert!(arrow == server.sound(with(goes, to.clone())).await);
+    is_speech(&server.sound(with("From A ... B it goes.", to)).await);
+
+    for (ipa, why) in [
+        (json!([{ "word": 2, "sounds": "ˈbɑt" }]), "British English has no sound \"ɑ\". "),
+        (json!([{ "word": 2, "sounds": "WIN" }]), "British English has no sound \"W\". "),
+        (json!([{ "word": 2, "sounds": "wˈ" }]), "the last stress mark of \"wˈ\" has no vowel"),
+        (json!([{ "word": 2, "sounds": "" }]), "there are no sounds"),
+        (json!([{ "word": 0, "sounds": "wɪn" }]), "the word 0, and the text has 6 words"),
+        (json!([{ "word": 7, "sounds": "wɪn" }]), "the word 7, and the text has 6 words"),
+        (
+            json!([{ "word": 2, "sounds": "wɪn" }, { "word": 2, "sounds": "wɪn" }]),
+            "the word 2 two times",
+        ),
+    ] {
+        let (status, text) = server.refused(json, with(name, ipa).to_string()).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert!(text.contains(why), "{text}");
     }
 }

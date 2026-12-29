@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::sync::Arc;
 
+use aula_voice_g2p::ipa;
 use aula_voice_g2p::neural::{NeuralG2p, has_words};
 use aula_voice_g2p::spoken::{Language, has_inline_form, marks, say_text};
 use rten::{Model, NodeId, RunOptions, ThreadPool};
@@ -105,15 +106,15 @@ impl Speech {
                 text.len()
             )));
         }
-        let ipa = self.read(&with_sounds(text, given).map_err(Refused::Sentence)?)?;
-        let symbols = sounds::symbols(&ipa).map_err(|symbol| {
-            Refused::Server(format!("the model has no symbol \"{symbol}\" for the sounds {ipa}"))
+        let read = self.read(&with_sounds(text, given).map_err(Refused::Sentence)?)?;
+        let symbols = sounds::numbers(&read).map_err(|symbol| {
+            Refused::Server(format!("the model has no symbol \"{symbol}\" for the sounds {read}"))
         })?;
         let samples = self.samples(styles, &symbols)?;
         Ok(wav(&samples))
     }
 
-    /// The sounds of `text`, in the International Phonetic Alphabet.
+    /// The sounds of `text`, in the symbols of the G2P.
     fn read(&self, text: &str) -> Result<String, Refused> {
         let words: Vec<&str> = text.split_whitespace().collect();
         let said = say_text(text, &words, Language::English, str::to_owned, str::to_owned);
@@ -188,10 +189,10 @@ fn with_sounds(text: &str, given: &[Given]) -> Result<String, String> {
             return Err(format!("`ipa` has the word {place} two times"));
         }
         let (before, inside, after) = marks(word);
-        if !has_words(inside) {
-            return Err(format!("the word {place} of the text, \"{word}\", is only a mark"));
-        }
-        *word = format!("{before}[{inside}](/{}/){after}", sounds::given(sounds)?);
+        let symbols = ipa::symbols(Language::English, sounds).map_err(|why| {
+            format!("the sounds \"{sounds}\" of the word {place} are not correct: {why}")
+        })?;
+        *word = format!("{before}[{inside}](/{symbols}/){after}");
     }
     Ok(words.join(" "))
 }

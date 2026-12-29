@@ -88,7 +88,7 @@ The body is JSON, with the content type `application/json`:
 | --- | --- |
 | `voice` | The `id` of a voice of the list. |
 | `text` | One sentence, of 2,000 bytes or less in UTF-8, and of 510 sounds or less. |
-| `ipa` | Optional: the sounds of some words of the text. |
+| `ipa` | [The sounds of some words](#the-sounds-of-a-word) of the text. The list can be empty, and the field is optional. |
 
 | Answer | Meaning |
 | --- | --- |
@@ -114,13 +114,16 @@ The server reads the text itself. When it says a word incorrectly, a name for ex
 
 | Field | Meaning |
 | --- | --- |
-| `word` | The place of the word in `text`, from 1. The words are the parts between the spaces. |
-| `sounds` | All the sounds of the word, in the [International Phonetic Alphabet](https://en.wikipedia.org/wiki/Help:IPA/English), with no `/` around them. |
+| `word` | The place of the word in `text`, from 1. The words are the parts between the spaces, also a part with no letter, such as `→` or `24/7`. |
+| `sounds` | All the sounds of the word, in the standard [International Phonetic Alphabet](https://en.wikipedia.org/wiki/International_Phonetic_Alphabet) (IPA), with no `/` around them. A space is between two spoken words: `ˈdʒeɪsən ˈlaɪnz` for `JSONL`. |
 
 - The marks around the word stay: the comma of the example is still a pause.
 - Put a stress mark (`ˈ` or `ˌ`) before its syllable, as in a dictionary. A word of one syllable with no stress mark is weak, as "the" is. Write `ˈwɪn` for a name.
-- `dʒ`, `tʃ`, `r`, `g` and `e` (as in "bed") have their usual meaning in a British dictionary. A full stop between two syllables has no sound.
-- Sounds that the model does not have, and a place that is not in the text, get a `422` that names them.
+- The sounds are those of British English. `oʊ` is the British `əʊ`: `ˈɡoʊt` and `ˈɡəʊt` have the same sound.
+- `r` and `ɹ`, `g` and `ɡ`, and `e` and `ɛ` (as in "bed") are the same. `dʒ` and `tʃ` can have a tie: `t͡ʃ`.
+- A consonant that is a syllable has its mark: `ˈbʌtn̩` for "button". A full stop between two syllables has no sound.
+- For a sound that British English does not have, such as the American `ɑ` of `ˈbɑt`, the answer is a `422`. Its text names the sound, and lists those that you can use.
+- A place that is not in the text, and two items for one place, also get a `422`.
 
 ## Licenses
 
