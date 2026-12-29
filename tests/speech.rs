@@ -106,7 +106,7 @@ async fn the_server_speaks_its_voices() {
             "name": "Emma",
             "gender": "female",
             "locale": "en-GB",
-            "description": "Soft and close, airy in texture, with lively pitch movement and an attentive, sincere delivery.",
+            "description": "A woman with a voice of medium pitch. The authors of Kokoro give it their best grade of these voices (B-): use it first.",
             "dollarsPerMinute": 0,
             "version": "1",
         }))

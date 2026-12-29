@@ -28,11 +28,11 @@ pub struct File {
     pub sha256: &'static str,
 }
 
-/// The weights of Kokoro, as 16-bit numbers.
+/// The weights of Kokoro, as 32-bit numbers. With the 16-bit file, the sound is further from that of the original model.
 pub const MODEL: File = File {
-    name: "model_fp16.onnx",
-    url: kokoro!("onnx/model_fp16.onnx"),
-    sha256: "ba4527a874b42b21e35f468c10d326fdff3c7fc8cac1f85e9eb6c0dfc35c334a",
+    name: "model.onnx",
+    url: kokoro!("onnx/model.onnx"),
+    sha256: "8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb",
 };
 
 /// The model that reads English text (CC BY-SA 4.0), from the host of aula.
@@ -73,7 +73,7 @@ pub static VOICES: [Voice; 7] = [
         name: "Emma",
         gender: Gender::Female,
         locale: "en-GB",
-        description: "TODO emma",
+        description: "A woman with a voice of medium pitch. The authors of Kokoro give it their best grade of these voices (B-): use it first.",
         dollars_per_minute: 0,
         version: VERSION,
         file: File {
@@ -87,7 +87,7 @@ pub static VOICES: [Voice; 7] = [
         name: "Isabella",
         gender: Gender::Female,
         locale: "en-GB",
-        description: "TODO isabella",
+        description: "A woman with a voice of medium to high pitch, the loudest of these voices. The grade of its authors is C.",
         dollars_per_minute: 0,
         version: VERSION,
         file: File {
@@ -101,7 +101,7 @@ pub static VOICES: [Voice; 7] = [
         name: "Alice",
         gender: Gender::Female,
         locale: "en-GB",
-        description: "TODO alice",
+        description: "A woman with a high voice. The grade of its authors is D.",
         dollars_per_minute: 0,
         version: VERSION,
         file: File {
@@ -115,7 +115,7 @@ pub static VOICES: [Voice; 7] = [
         name: "Lily",
         gender: Gender::Female,
         locale: "en-GB",
-        description: "TODO lily",
+        description: "A woman with a voice of medium pitch, a little slower than Emma. The grade of its authors is D.",
         dollars_per_minute: 0,
         version: VERSION,
         file: File {
@@ -129,7 +129,7 @@ pub static VOICES: [Voice; 7] = [
         name: "Fable",
         gender: Gender::Male,
         locale: "en-GB",
-        description: "TODO fable",
+        description: "A man with a voice of medium pitch. The authors of Kokoro give it their best grade of these men (C).",
         dollars_per_minute: 0,
         version: VERSION,
         file: File {
@@ -143,7 +143,7 @@ pub static VOICES: [Voice; 7] = [
         name: "Lewis",
         gender: Gender::Male,
         locale: "en-GB",
-        description: "TODO lewis",
+        description: "A man with a low, slow voice. The grade of its authors is D+.",
         dollars_per_minute: 0,
         version: VERSION,
         file: File {
@@ -157,7 +157,7 @@ pub static VOICES: [Voice; 7] = [
         name: "Daniel",
         gender: Gender::Male,
         locale: "en-GB",
-        description: "TODO daniel",
+        description: "A man with a voice of medium pitch. The grade of its authors is D.",
         dollars_per_minute: 0,
         version: VERSION,
         file: File {

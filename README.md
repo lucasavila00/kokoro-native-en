@@ -22,11 +22,11 @@ The server runs as the user 1000. A Docker volume has the correct owner. If you 
 
 ### The downloads
 
-The image is about 20 MB. The first start downloads 170 MB to the volume:
+The image is 27 MB. The first start downloads 332 MB to the volume:
 
 | Files | Size | From |
 | --- | --- | --- |
-| The model of the speech, with 16-bit weights | 163 MB | [onnx-community/Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) on Hugging Face |
+| The model of the speech, with 32-bit weights | 325 MB | [onnx-community/Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) on Hugging Face |
 | The 7 voices | 3.7 MB | The same |
 | The model that reads the text | 3.2 MB | `aula.lucasavila.com` |
 
@@ -41,8 +41,10 @@ The image has the arguments `0.0.0.0:8080 /voices`. To change them, put both aft
 
 ## The CPU and the memory
 
-- The CPU must be x86-64. Use one with AVX2: the server also starts on a CPU without it, but it is much slower.
+- The CPU must be x86-64. Use one with AVX2: the server has slow code for a CPU without it, and nobody tested that code.
 - One sentence uses one thread. The server speaks one sentence for each thread of the CPU at the same time, or fewer when the container has a CPU limit. The other requests wait, first in, first out.
+- A sentence of 13 words, with 4 seconds of sound, takes about 3 seconds on an AMD Ryzen 7 5700.
+- The server uses 425 MB of memory, and about 180 MB more for each sentence of that length at the same time: 16 sentences took 3.1 GB. A longer sentence uses more. Give the container a CPU limit when it has less memory.
 
 ## The API
 

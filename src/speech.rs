@@ -25,10 +25,18 @@ const STYLE: usize = 256;
 /// The samples of a second.
 const RATE: u32 = 24_000;
 
+/// The spectrum of the pitch in the model: the loudness of each frequency, and then its phase.
+const PITCH: &str = "/decoder/decoder/generator/Concat_3_output_0";
+/// The other value that the last part of the model reads.
+const FRAMES: &str = "/decoder/decoder/decode.3/Div_4_output_0";
+
 /// Kokoro with its voices, and the model that reads the text, loaded.
 pub struct Speech {
     model: Model,
+    /// The inputs `input_ids`, `style` and `speed`.
     inputs: [NodeId; 3],
+    /// The values between the two parts of the model: [`PITCH`] and [`FRAMES`].
+    middle: [NodeId; 2],
     output: NodeId,
     /// The file of the text model. Each sentence starts from it: the loaded model keeps each sentence that it reads.
     text_model: Vec<u8>,
@@ -54,12 +62,25 @@ pub enum Refused {
     Server(String),
 }
 
+impl From<rten::RunError> for Refused {
+    fn from(error: rten::RunError) -> Self {
+        Self::Server(error.to_string())
+    }
+}
+
+impl From<rten::TryFromValueError> for Refused {
+    fn from(error: rten::TryFromValueError) -> Self {
+        Self::Server(error.to_string())
+    }
+}
+
 impl Speech {
     /// Loads the models and all the voices from `folder`.
     pub async fn load(folder: &Folder) -> Result<Self, Failure> {
         let model = Model::load_file(folder.file(&MODEL).await?)?;
         let inputs =
             [model.node_id("input_ids")?, model.node_id("style")?, model.node_id("speed")?];
+        let middle = [model.node_id(PITCH)?, model.node_id(FRAMES)?];
         let output = model.node_id("waveform")?;
         let text_model = fs::read(folder.file(&TEXT_MODEL).await?)?;
         NeuralG2p::new(Language::English, &text_model)?;
@@ -69,7 +90,7 @@ impl Speech {
             let (numbers, _) = bytes.as_chunks::<4>();
             voices.insert(voice.id, numbers.iter().map(|b| f32::from_le_bytes(*b)).collect());
         }
-        Ok(Self { model, inputs, output, text_model, voices })
+        Ok(Self { model, inputs, middle, output, text_model, voices })
     }
 
     /// The WAV file of `text` with the voice `voice`: 16-bit PCM, mono, 24 kHz. The words of `given` get their sounds.
@@ -121,20 +142,35 @@ impl Speech {
         let ids = NdTensor::from_data([1, ids.len()], ids);
         let style = NdTensor::from_data([1, STYLE], style.to_vec());
         let speed = NdTensor::from_data([1], vec![1.0_f32]);
-        let [ids_input, style_input, speed_input] = self.inputs;
-        let inputs =
-            vec![(ids_input, ids.into()), (style_input, style.into()), (speed_input, speed.into())];
-        let failed = |error: &dyn std::fmt::Display| Refused::Server(error.to_string());
         // One thread for each sentence: the sentences of the other requests use the other cores, and the number of the
         // threads changes the last digits of the samples.
         let threads = Arc::new(ThreadPool::with_num_threads(1));
-        let options = RunOptions::default().with_thread_pool(Some(threads));
-        let [sound] = self
-            .model
-            .run_n(inputs, [self.output], Some(options))
-            .map_err(|error| failed(&error))?;
-        let sound: NdTensor<f32, 2> = sound.try_into().map_err(|error| failed(&error))?;
-        Ok(sound.to_vec())
+        let options = || Some(RunOptions::default().with_thread_pool(Some(Arc::clone(&threads))));
+
+        // The ONNX file calculates a phase as atan(y / x). In a silence, x and y are 0, and 0 / 0 is not a number: then
+        // the whole sentence is silent. The phase is 0 there, as in the original model, which has atan2(y, x).
+        let [ids_input, style_input, speed_input] = self.inputs;
+        let [pitch_node, frames_node] = self.middle;
+        let first = vec![
+            (ids_input, ids.view().into()),
+            (style_input, style.view().into()),
+            (speed_input, speed.view().into()),
+        ];
+        let [pitch, frames] = self.model.run_n(first, self.middle, options())?;
+        let mut pitch: NdTensor<f32, 3> = pitch.try_into()?;
+        pitch.apply(|x| if x.is_nan() { 0.0 } else { *x });
+        let last = vec![
+            (pitch_node, pitch.into()),
+            (frames_node, frames.into()),
+            (style_input, style.view().into()),
+        ];
+        let [sound] = self.model.run_n(last, [self.output], options())?;
+        let sound: NdTensor<f32, 2> = sound.try_into()?;
+        let samples = sound.to_vec();
+        if samples.iter().any(|x| x.is_nan()) {
+            return Err(Refused::Server("the model gave a sample that is not a number".to_owned()));
+        }
+        Ok(samples)
     }
 }
 

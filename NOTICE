@@ -1,7 +1,7 @@
 kokoro-native-en downloads these models when it starts. The image does not have them.
 
 Kokoro-82M v1.0, by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0
-(https://www.apache.org/licenses/LICENSE-2.0). The server uses its ONNX export with 16-bit weights
+(https://www.apache.org/licenses/LICENSE-2.0). The server uses its ONNX export
 (https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and seven of its voices.
 
 g2p_en-9738dbbf.safetensors is the neural English G2P model of aula-voice, by Lucas Ávila
