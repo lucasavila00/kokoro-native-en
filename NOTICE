@@ -1,0 +1,30 @@
+kokoro-native-en downloads these models when it starts. The image does not have them.
+
+Kokoro-82M v1.0, by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). The server uses its ONNX export with 16-bit weights
+(https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and seven of its voices.
+
+g2p_en-9738dbbf.safetensors is the neural English G2P model of aula-voice, by Lucas Ávila
+(https://github.com/lucasavila00/aula-voice, docs/g2p.md), licensed under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/).
+
+The model learned from these sources. They were changed: one set of symbols, only the British
+pronunciations, and labels made from the word list.
+- Wiktionary (https://en.wiktionary.org), by its editors, as wiktextract parses it
+  (https://kaikki.org): CC BY-SA 4.0 and GFDL. The words with more than one pronunciation in the
+  header of the file are from it too.
+- Britfone (https://github.com/JoseLlarena/Britfone), by Jose Llarena: MIT License.
+- The British word lists of misaki (https://github.com/hexgrad/misaki): Apache License 2.0.
+- Tatoeba (https://tatoeba.org), by its contributors: CC BY 2.0 FR.
+- Common Voice 17 (https://commonvoice.mozilla.org), sentences: CC0.
+- LibriTTS-R (https://www.openslr.org/141/), texts: CC BY 4.0.
+- Wikipedia (https://en.wikipedia.org), by its editors, sentences of the dump of 1 November 2023:
+  CC BY-SA 3.0 and GFDL.
+- Stack Exchange (https://stackexchange.com), by its contributors, sentences from the Common Pile
+  (https://huggingface.co/datasets/common-pile/stackexchange_filtered): CC BY-SA 3.0 and 4.0.
+- Project Gutenberg (https://www.gutenberg.org), sentences from the Common Pile
+  (https://huggingface.co/datasets/common-pile/project_gutenberg_filtered): public domain.
+
+The program has aula-voice-g2p of aula (https://github.com/lucasavila00/aula), MIT License, whose number words are
+written from the observed output of num2words (https://github.com/savoirfaireinternational/num2words), not from its
+code.
