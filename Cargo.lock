@@ -29,7 +29,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 [[package]]
 name = "aula-kernels"
 version = "0.1.0"
-source = "git+https://github.com/lucasavila00/aula?rev=587945fb65ccaf28c33f1803491355273d42fd69#587945fb65ccaf28c33f1803491355273d42fd69"
+source = "git+https://github.com/lucasavila00/aula?rev=e60c2f6bcaaddda74bcfac82fd5991b6d460405f#e60c2f6bcaaddda74bcfac82fd5991b6d460405f"
 dependencies = [
  "libm",
  "serde_json",
@@ -38,7 +38,7 @@ dependencies = [
 [[package]]
 name = "aula-voice-g2p"
 version = "0.1.0"
-source = "git+https://github.com/lucasavila00/aula?rev=587945fb65ccaf28c33f1803491355273d42fd69#587945fb65ccaf28c33f1803491355273d42fd69"
+source = "git+https://github.com/lucasavila00/aula?rev=e60c2f6bcaaddda74bcfac82fd5991b6d460405f#e60c2f6bcaaddda74bcfac82fd5991b6d460405f"
 dependencies = [
  "aula-kernels",
  "fancy-regex",
