@@ -6,9 +6,10 @@ use serde::Serialize;
 /// The version of the sound of all the voices. A client keeps the speech of a sentence until this text changes.
 ///
 /// Change it when the same text gets another sound: with other weights, another file of a voice, another version of
-/// the runtime (`rten`) or of `aula-voice-g2p`, or another symbol in `sounds.rs`. Do not change it for another reason:
+/// the runtime (`rten`) or of `aula-voice-g2p`, another symbol in `sounds.rs`, or another
+/// calculation in `speech.rs`. Do not change it for another reason:
 /// each client then makes all its speech again.
-const VERSION: &str = "1";
+const VERSION: &str = "2";
 
 /// The ONNX export of Kokoro, at one commit.
 macro_rules! kokoro {

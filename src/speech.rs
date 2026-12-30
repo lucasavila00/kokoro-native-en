@@ -148,8 +148,6 @@ impl Speech {
         let threads = Arc::new(ThreadPool::with_num_threads(1));
         let options = || Some(RunOptions::default().with_thread_pool(Some(Arc::clone(&threads))));
 
-        // The ONNX file calculates a phase as atan(y / x). In a silence, x and y are 0, and 0 / 0 is not a number: then
-        // the whole sentence is silent. The phase is 0 there, as in the original model, which has atan2(y, x).
         let [ids_input, style_input, speed_input] = self.inputs;
         let [pitch_node, frames_node] = self.middle;
         let first = vec![
@@ -159,7 +157,7 @@ impl Speech {
         ];
         let [pitch, frames] = self.model.run_n(first, self.middle, options())?;
         let mut pitch: NdTensor<f32, 3> = pitch.try_into()?;
-        pitch.apply(|x| if x.is_nan() { 0.0 } else { *x });
+        correct_phases(&mut pitch);
         let last = vec![
             (pitch_node, pitch.into()),
             (frames_node, frames.into()),
@@ -172,6 +170,21 @@ impl Speech {
             return Err(Refused::Server("the model gave a sample that is not a number".to_owned()));
         }
         Ok(samples)
+    }
+}
+
+/// Gives each phase of [`PITCH`] the value of the original model, which has atan2(y, x). The ONNX file has atan(y / x), and
+/// then adds or subtracts π. Two values are different:
+///
+/// - In a silence, x and y are 0, and 0 / 0 is not a number: then the whole sentence is silent. The phase is 0 there.
+/// - The first and the last frequency always have y = 0. When x is negative, the ONNX file gives -π, and the original model
+///   π. With -π, the speech has a loud noise above 4 kHz.
+fn correct_phases(pitch: &mut NdTensor<f32, 3>) {
+    pitch.apply(|x| if x.is_nan() { 0.0 } else { *x });
+    // One loudness for each frequency, and then one phase for each.
+    let frequencies = pitch.size(1) / 2;
+    for row in [frequencies, 2 * frequencies - 1] {
+        pitch.slice_mut((.., row)).apply(|phase| phase.abs());
     }
 }
 
@@ -216,4 +229,20 @@ fn wav(samples: &[f32]) -> Vec<u8> {
     let loudest = f32::from(i16::MAX);
     file.extend(samples.iter().flat_map(|x| ((x * loudest).round() as i16).to_le_bytes()));
     file
+}
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::PI;
+
+    use super::*;
+
+    #[test]
+    fn the_phases_are_those_of_atan2() {
+        // The loudness and the phase of three frequencies, in two moments.
+        let given = vec![1.0, 0.0, 1.0, 0.0, 1.0, 0.0, -PI, f32::NAN, -2.0, f32::NAN, -PI, 0.0];
+        let mut pitch = NdTensor::from_data([1, 6, 2], given);
+        correct_phases(&mut pitch);
+        assert_eq!(pitch.to_vec(), [1.0, 0.0, 1.0, 0.0, 1.0, 0.0, PI, 0.0, -2.0, 0.0, PI, 0.0]);
+    }
 }
