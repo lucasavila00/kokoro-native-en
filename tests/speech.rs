@@ -108,7 +108,7 @@ async fn the_server_speaks_its_voices() {
             "locale": "en-GB",
             "description": "A woman with a voice of medium pitch. The authors of Kokoro give it their best grade of these voices (B-): use it first.",
             "dollarsPerMinute": 0,
-            "version": "1",
+            "version": "2",
         }))
     );
 
